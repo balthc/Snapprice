@@ -385,6 +385,12 @@ async function main() {
 
 main().catch(async (e) => {
   console.error(e);
+  if (e.code === "ENETUNREACH" && String(e.address || "").includes(":"))
+    console.error(
+      "\nThe database address only works over IPv6, which GitHub Actions does not have. " +
+        "Use the Supabase Session pooler connection string instead " +
+        "(Project Settings > Database > Connection string > Session pooler; host ends in pooler.supabase.com)."
+    );
   await sql.end().catch(() => {});
   process.exit(1);
 });
