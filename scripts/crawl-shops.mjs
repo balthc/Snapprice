@@ -20,7 +20,17 @@ if (!url) {
   console.log("DATABASE_URL not set: nothing to crawl.");
   process.exit(0);
 }
-const sql = postgres(url, { max: 4, prepare: false, ssl: /sslmode=disable/.test(url) ? false : "require", connect_timeout: 15 });
+if (!/^postgres(ql)?:\/\//i.test(url.trim())) {
+  const host = url.trim().replace(/^[a-z]+:\/\//i, "").split(/[/?]/)[0];
+  console.error(
+    `DATABASE_URL is not a Postgres connection string (it points to "${host}"). ` +
+      "Set the GitHub secret DATABASE_URL to the database URI from Supabase " +
+      "(Project Settings > Database > Connection string > URI, Session pooler), " +
+      "starting with postgresql://. Your site URL goes in the SITE_URL variable instead."
+  );
+  process.exit(1);
+}
+const sql = postgres(url.trim(), { max: 4, prepare: false, ssl: /sslmode=disable/.test(url) ? false : "require", connect_timeout: 15 });
 
 const SCHEME = process.env.CRAWL_SCHEME || "https"; // "http" only for local tests
 const SITE = (process.env.SITE_URL || "https://snapprice-six.vercel.app").replace(/\/$/, "");

@@ -19,12 +19,22 @@ if (!DATABASE_URL) {
   console.log("No DATABASE_URL set yet, skipping the import.");
   process.exit(0);
 }
+if (!/^postgres(ql)?:\/\//i.test(DATABASE_URL.trim())) {
+  const host = DATABASE_URL.trim().replace(/^[a-z]+:\/\//i, "").split(/[/?]/)[0];
+  console.error(
+    `DATABASE_URL is not a Postgres connection string (it points to "${host}"). ` +
+      "Set the GitHub secret DATABASE_URL to the database URI from Supabase " +
+      "(Project Settings > Database > Connection string > URI, Session pooler), " +
+      "starting with postgresql://. Your site URL goes in the SITE_URL variable instead."
+  );
+  process.exit(1);
+}
 if (!FEEDS.length) {
   console.log("No FEEDS configured, nothing to import.");
   process.exit(0);
 }
 
-const sql = postgres(DATABASE_URL, { max: 2, prepare: false, ssl: /sslmode=disable/.test(DATABASE_URL) ? false : "require" });
+const sql = postgres(DATABASE_URL.trim(), { max: 2, prepare: false, ssl: /sslmode=disable/.test(DATABASE_URL) ? false : "require" });
 
 // Possible column names per field (lower-case), in order of preference.
 const COLS = {
